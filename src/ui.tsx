@@ -172,7 +172,7 @@ function InboxBtn() {
   }
   const ignore = (id: string) => updHH({ inbox_ignored: [...(db.hh.inbox_ignored || []), id] })
   return <>
-    <button type="button" className="ib" aria-label="avisos" title="Avisos" onClick={openBox}>
+    <button type="button" className={'ib' + (n > 0 ? ' ring' : '')} aria-label="avisos" title="Avisos" onClick={openBox}>
       <Icon n="bell" />
       {n > 0 && <span className="badge">{n > 9 ? '9+' : n}</span>}
     </button>

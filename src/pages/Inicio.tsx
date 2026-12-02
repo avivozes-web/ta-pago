@@ -98,28 +98,28 @@ export default function Inicio() {
   return <>
     <Header /><CycleBanner />
     <div className="wrap">
-      {hi && <div className="hi">{hi}</div>}
-      {key === currentKey && <div className="note"><Icon n="sparkle" /><div><div className="t">{word}</div></div></div>}
-      {key === currentKey && <div className="g2">
-        <div className="stat"><div className="lbl">Guardado neste ciclo</div><div className="v">{brl(saved, false)}</div></div>
-        {big && <div className="stat"><div className="lbl">Maior gasto do ciclo</div><div className="v">{brl(big.v, false)}</div><div className="lbl">{big.name}</div></div>}
-      </div>}
-      {key === currentKey && miss && <div className="stat" style={{ marginBottom: 10 }}><div className="lbl">Falta para {miss.name}</div><div className="v">{brl(miss.left, false)}</div></div>}
-      {key === currentKey && pesa[0] && <div className="card" style={{ padding: 14 }}>
-        <div className="ch"><h3>O pequeno pesa no ano</h3></div>
-        <div style={{ fontSize: 14, fontWeight: 600 }}>{pesaLine(pesa[0])}</div>
-        {pesa[1] && <div className="lbl" style={{ marginTop: 4 }}>{pesaLine(pesa[1])}</div>}
-      </div>}
-      {key === currentKey && <Noite />}
-      {key === currentKey && <Atalhos />}
+      {hi && <div className="hi"><small>{new Date(today + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</small>{hi}</div>}
       {soon.map((b) => { const n = diffDays(today, b.due); return <div key={b.card.id + b.due} className={'note ' + (n === 0 ? 'neg' : 'warn')}><Icon n="bell" /><div><div className="t">{n === 0 ? `Fatura ${b.card.name} vence HOJE` : `Fatura ${b.card.name} vence em ${n} dia${n > 1 ? 's' : ''} (${ddmm(b.due)})`}</div><div className="d n">{brl(b.amount)} · entra no ciclo {cycleName(b.due.slice(0, 7), naming)}</div></div></div> })}
-      <div className="card" style={{ background: 'var(--ink)', borderColor: 'var(--ink)', color: '#fff', padding: 16 }}>
+      <div className="card hero" style={{ padding: 18 }}>
         <div className="row"><span className="cap" style={{ color: 'rgba(255,255,255,.55)' }}>{cd.cap > 0 ? 'Livre para gastar' : 'Saldo do ciclo'}</span><span className="sp tag n" style={{ background: 'rgba(255,255,255,.1)', color: 'rgba(255,255,255,.8)' }}>{cd.isCurrent ? `dia ${cd.dayN} de ${cd.daysTotal}` : key < currentKey ? 'fechado' : 'ainda não começou'}</span></div>
-        <div className="n" style={{ fontSize: 28, fontWeight: 650, letterSpacing: -0.6, marginTop: 2 }}>{brl(s != null ? s : cd.saldo)}</div>
+        <div className="bignum" style={{ marginTop: 4 }}>{brl(s != null ? s : cd.saldo)}</div>
         <div style={{ fontSize: 12, color: 'rgba(255,255,255,.7)' }}>{s != null && cd.isCurrent ? `${brl(cd.perDay || 0, false)} por dia · ${cd.daysLeft} dia${cd.daysLeft > 1 ? 's' : ''} até ${ddmm(cd.range.end)}` : cd.cap > 0 ? `teto ${brl(cd.cap, false)}` : <Link to="/dinheiro/metas" style={{ color: '#3FD1A9', textDecoration: 'none' }}>Defina o teto do ciclo para ver quanto está livre</Link>}</div>
         <Chart db={db} cd={cd} />
         {cd.cap > 0 && cd.isCurrent && <div className="row" style={{ marginTop: 10, gap: 6, fontSize: 11, color: 'rgba(255,255,255,.75)' }}>{cd.saidas / cd.cap > cd.dayN / cd.daysTotal + 0.1 ? <span className="tag" style={{ background: 'rgba(232,169,72,.16)', color: '#F0C27A' }}><Icon n="alert" /> Acima do ritmo</span> : <span className="tag" style={{ background: 'rgba(63,209,169,.15)', color: '#3FD1A9' }}><Icon n="check" /> No ritmo</span>}<span>{Math.round((cd.saidas / cd.cap) * 100)}% do teto usado</span></div>}
       </div>
+      {key === currentKey && <div className="note acc" style={{ alignItems: 'center' }}><Icon n="sparkle" /><div className="t" style={{ fontSize: 13, color: '#0B5E4E' }}>{word}</div></div>}
+      {key === currentKey && <Noite />}
+      {key === currentKey && <Atalhos />}
+      {key === currentKey && <div className="g2">
+        <div className="stat"><div className="tile t-acc"><Icon n="piggy" /></div><div className="lbl" style={{ marginTop: 8 }}>Guardado no ciclo</div><div className="v">{brl(saved, false)}</div></div>
+        {big && <div className="stat"><div className="tile t-neg"><Icon n="flame" /></div><div className="lbl" style={{ marginTop: 8 }}>Maior gasto</div><div className="v">{brl(big.v, false)}</div><div className="lbl">{big.name}</div></div>}
+      </div>}
+      {key === currentKey && miss && <div className="stat row" style={{ marginBottom: 12 }}><div className="tile t-gold"><Icon n="target" /></div><div><div className="lbl">Falta para {miss.name}</div><div className="v">{brl(miss.left, false)}</div></div></div>}
+      {key === currentKey && pesa[0] && <div className="card row" style={{ padding: 14, alignItems: 'flex-start' }}><div className="ic t-gold"><Icon n="cake" /></div><div style={{ minWidth: 0 }}>
+        <div className="cap" style={{ color: 'var(--gold)' }}>O pequeno pesa no ano</div>
+        <div style={{ fontSize: 13.5, fontWeight: 700, marginTop: 2 }}>{pesaLine(pesa[0])}</div>
+        {pesa[1] && <div className="lbl" style={{ marginTop: 4 }}>{pesaLine(pesa[1])}</div>}
+      </div></div>}
       <div className="card" style={{ padding: '4px 14px' }}>
         <Link to="/dinheiro/extrato" className="li" style={{ textDecoration: 'none' }}><div className="ic" style={{ background: 'var(--accS)', color: 'var(--acc)' }}><Icon n="up" /></div><div><div className="t">Total de entradas</div><div className="d">{cd.ins.length} entrada{cd.ins.length === 1 ? '' : 's'}</div></div><div className="v" style={{ color: 'var(--acc)' }}>+ {brl(cd.entradas)}</div></Link>
         <Link to="/dinheiro/extrato" className="li" style={{ textDecoration: 'none' }}><Ic n="dn" /><div><div className="t">Total de saídas</div><div className="d">{cd.cardOut + cd.manualOut > 0 ? `inclui ${brl(cd.cardOut + cd.manualOut)} em faturas deste ciclo` : 'gastos, fixos pagos e faturas'}</div></div><div className="v">− {brl(cd.saidas)}</div></Link>
@@ -133,7 +133,7 @@ export default function Inicio() {
       </div>
       <div className="card"><div className="ch"><h3>Por categoria</h3><Link to="/dinheiro/metas">Metas</Link></div><CatPie db={db} cd={cd} /><div className="lbl" style={{ marginTop: 8 }}>Toque numa categoria para ver os gastos dela.</div></div>
       {toPay.length > 0 && <div className="card" style={{ padding: '12px 14px 4px' }}><div className="ch"><h3>A pagar</h3></div>
-        {toPay.slice(0, 6).map((x) => <Link key={x.id} to={x.to} className="li" style={{ textDecoration: 'none' }}><Ic n={x.icon} /><div><div className="t">{x.t}</div><div className="d">{x.d}</div></div><div className="v">{brl(x.v)}</div></Link>)}</div>}
+        {toPay.slice(0, 6).map((x) => <Link key={x.id} to={x.to} className="li" style={{ textDecoration: 'none' }}><Ic n={x.icon} style={{ background: '#EEF2F8', color: '#4A6B96' }} /><div><div className="t">{x.t}</div><div className="d">{x.d}</div></div><div className="v">{brl(x.v)}</div></Link>)}</div>}
       <div className="card" style={{ padding: '12px 14px 4px' }}><div className="ch"><h3>Últimos lançamentos</h3><Link to="/dinheiro/extrato">Extrato</Link></div>
         {last.length === 0 && <Empty>Toque no + para lançar o primeiro gasto.</Empty>}
         {last.map((t: any) => { const c = catBy[t.category_id]; return <div key={t.id} className="li tap" onClick={() => (t.auto ? nav('/dinheiro/extrato') : setEdit(t))}><Ic n={t.kind === 'entrada' ? 'trend' : catIcon(c?.name)} /><div style={{ minWidth: 0 }}><div className="t">{t.description}</div><div className="d">{ddmm(t.date)} · {t.kind === 'entrada' ? 'Entrada' : c?.name || 'Sem categoria'} · {t.payment === 'credito' ? `${cardBy[t.card_id]?.name || 'Cartão'}${t.installments > 1 ? ` ${t.installments}x` : ''}, fatura ${ddmm(t.bill_due)}` : PAY_LABEL[t.payment] || ''}</div></div><div className="v" style={t.kind === 'entrada' ? { color: 'var(--acc)' } : undefined}>{t.kind === 'entrada' ? '+ ' : ''}{brl(Number(t.total_amount ?? t.amount))}</div></div> })}
