@@ -80,3 +80,9 @@ test('alerta de limite a 95% e barra R$ X / R$ Y · %', () => {
   assert.equal(a[0].t, '95% do limite de Delivery')
   assert.equal(goalBarLabel(95, 100), 'R$ 95 / R$ 100 · 95%')
 })
+
+test('planejamento: guardando R$300 por mês terei 900, 1.800 e 3.600', async () => {
+  const { saveProjection } = await import('./amigo.ts')
+  assert.deepEqual(saveProjection(300).map((r) => r.total), [900, 1800, 3600])
+  assert.equal(saveProjection(300, 100)[0].withAlready, 1000)
+})

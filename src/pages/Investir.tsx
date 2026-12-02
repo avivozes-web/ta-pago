@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useData } from '../data'
 import { Icon } from '../icons'
@@ -6,14 +6,14 @@ import { Header, CycleBanner, Seg, DIN, Ic, More, editDel, Add, useForm, Empty, 
 import { cycleData, txCycleKey } from '../lib/calc'
 import { brl, ddmm } from '../lib/fmt'
 import { cycleName, shiftKey } from '../lib/cycle'
-import { projection, monthGoalDone, parseMonthGoal, goalMonthlyProgress } from '../lib/plan'
+import { Planner } from '../planner'
+import { monthGoalDone, parseMonthGoal, goalMonthlyProgress } from '../lib/plan'
 
 export default function Investir() {
   const nav = useNavigate()
   const { db, key, today, naming, startDay, ins, upd, del, updHH, toast } = useData()
   const cd = useMemo(() => cycleData(db, key, today), [db, key, today])
   const [form, setForm] = useForm()
-  const [hz, setHz] = useState<3 | 6 | 12>(3)
   const investCat = db!.categories.find((c: any) => c.is_invest)
   const isInv = (t: any) => t.kind === 'saida' && (t.invest_goal_id || (investCat && t.category_id === investCat.id))
   const inv = db!.tx.filter(isInv)
@@ -24,7 +24,6 @@ export default function Investir() {
   const total = db!.investGoals.reduce((s: number, g: any) => s + saved(g), 0) + sum(inv.filter((t: any) => !t.invest_goal_id))
   const hist = Array.from({ length: 6 }, (_, i) => { const k = shiftKey(key, i - 5); return { k, v: sum(inCycle(k)) } })
   const mx = Math.max(1, ...hist.map((h) => h.v)); const avg = hist.reduce((s, h) => s + h.v, 0) / 6
-  const plan = useMemo(() => projection(db, key, today, hz), [db, key, today, hz])
   const monthGoals = (db!.monthGoals || []).filter((g: any) => g.cycle_key === key)
   const inbox = Array.isArray(db!.hh.buy_inbox) ? db!.hh.buy_inbox : []
   const remind = inbox.filter((x: any) => x.kind === 'amanha' && x.created && x.created < today)
@@ -102,15 +101,7 @@ export default function Investir() {
         <Add label="Novo objetivo" onClick={() => goalForm()} /><div style={{ height: 8 }} />
       </div>
 
-      <div className="card" style={{ padding: '12px 14px' }}>
-        <div className="ch"><h3>Planejar</h3>
-          <div style={{ display: 'flex', background: '#ECEAE5', borderRadius: 9, padding: 3, fontSize: 12 }}>{([3, 6, 12] as const).map((n) => <button type="button" key={n} onClick={() => setHz(n)} style={{ flex: 1, textAlign: 'center', padding: 6, ...(hz === n ? { background: '#fff', borderRadius: 7, fontWeight: 600, boxShadow: '0 1px 2px rgba(0,0,0,.08)' } : { color: 'var(--mut)' }) }}>{n} meses</button>)}</div>
-        </div>
-        {plan.rows.map((r) => <div key={r.key} className="li" style={{ alignItems: 'flex-start' }}><div style={{ minWidth: 0, flex: 1 }}><div className="t">{cycleName(r.key, naming)}{r.key === plan.tight.key ? <span className="tag warn" style={{ marginLeft: 6 }}>mais apertado</span> : null}</div><div className="d">entra {brl(r.income, false)} · comprometido {brl(r.committed, false)}</div></div><div className="v" style={{ color: r.leftover < 0 ? 'var(--neg)' : undefined }}>{brl(r.leftover, false)}<small>sobra</small></div></div>)}
-        {plan.canRecommend
-          ? <Note kind="acc" icon="piggy" t={`Guardar cerca de ${brl(plan.recommended)} por mês`} d="Isso cabe no que sobra depois de Viver e Curtir, pelo que já está nos seus dados. No mês mais apertado, pode ser um pouco menos." />
-          : <Note icon="heart" t="Você consegue!" d="Neste momento não sobra, depois de Viver e Curtir, para eu recomendar um valor. Fica de olho no mês mais apertado e vai no seu ritmo." />}
-      </div>
+      <Planner already={total} />
 
       {skippedMoney.length > 0 && <div className="card" style={{ padding: '12px 14px 4px' }}><div className="ch"><h3>Dinheiro que você não gastou</h3></div>
         {skippedMoney.slice().reverse().slice(0, 6).map((x: any, i: number) => <div key={'s'+i} className="li"><div><div className="t">{x.name}</div><div className="d">{x.created ? ddmm(x.created) : ''}</div></div><div className="v" style={{ color: 'var(--acc)' }}>{brl(Number(x.amount) || 0)}</div></div>)}

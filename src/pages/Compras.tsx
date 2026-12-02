@@ -47,7 +47,7 @@ export default function Compras() {
           <div className="lbl" style={{ flex: 1 }}>Você marca e desmarca quando quiser. Nada se desmarca sozinho.</div>
           {done.length > 0 && <button type="button" className="tag" onClick={async () => { if (confirm('Desmarcar tudo?')) await uncheckItems(items) }}>Desmarcar tudo</button>}
         </div></div>
-      {secs.map((s: any, idx: number) => { const list = items.filter((i: any) => i.section_id === s.id); const n = list.filter((i: any) => chk[i.id]).length; const op = open[s.id] ?? idx < 3
+      {secs.map((s: any, idx: number) => { const list = items.filter((i: any) => i.section_id === s.id).sort((a: any, b: any) => String(a.name).localeCompare(String(b.name), 'pt-BR', { sensitivity: 'base' })); const n = list.filter((i: any) => chk[i.id]).length; const op = open[s.id] ?? idx < 3
         return <div key={s.id} className="card" style={{ padding: '12px 14px 10px' }}>
           <div className="ch tap" style={{ marginBottom: op ? 2 : 0 }} onClick={() => setOpen({ ...open, [s.id]: !op })}><h3>{s.name}</h3><span className="sp tag n">{n}/{list.length}</span><span style={{ color: 'var(--mut2)', marginLeft: 4, transform: op ? 'rotate(180deg)' : undefined, display: 'grid' }}><Icon n="down" s={16} /></span><More items={[...editDel(() => secForm(s), async () => { if (confirm(`Apagar a seção "${s.name}" e os ${list.length} itens dela?`)) await del('shopSections', s.id) }), ...(n ? [{ label: 'Desmarcar só esta seção', icon: 'x', onClick: () => uncheckItems(list) }] : [])]} /></div>
           {op && <>{list.map((i: any) => <div key={i.id} className={'li tap' + (chk[i.id] ? ' done' : '')} style={{ minHeight: 40, padding: '7px 0' }} onClick={() => itemForm(i)}>

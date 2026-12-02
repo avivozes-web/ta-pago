@@ -5,12 +5,13 @@ import { Header, Seg, CASA, More, editDel, Add, Check, Note, useForm, Empty } fr
 import { addDays, dow, diffDays, parts, monthLen } from '../lib/cycle'
 import { DOW, DOW_LONG, ddmm } from '../lib/fmt'
 
-const FQ: Record<string, string> = { diaria: 'Diária', semanal: 'Semanal', quinzenal: 'A cada 15 dias', mensal: 'Mensal', urgente: 'Urgente' }
+const FQ: Record<string, string> = { hoje: 'Só hoje', diaria: 'Diária', semanal: 'Semanal', quinzenal: 'A cada 15 dias', mensal: 'Mensal', urgente: 'Urgente' }
 const born = (t: any) => (t.created_at ? new Date(t.created_at).toLocaleDateString('sv-SE') : t.anchor_date)
 export function occurs(t: any, d: string) {
   if (d < born(t)) return false
   switch (t.freq) {
     case 'diaria': return true
+    case 'hoje': return d === t.anchor_date
     case 'semanal': return dow(d) === (t.weekday ?? dow(t.anchor_date))
     case 'quinzenal': { const n = diffDays(t.anchor_date, d); return n >= 0 && n % 14 === 0 }
     case 'mensal': { const p = parts(d); return p.d === Math.min(t.month_day ?? parts(t.anchor_date).d, monthLen(p.y, p.m)) }
@@ -25,7 +26,7 @@ export default function Tarefas() {
   const isDone = (t: any, d: string) => done.find((x: any) => x.task_id === t.id && x.day === d)
   // tarefa não feita passa para o dia seguinte (até ser feita ou até a próxima vez dela)
   const carried = (t: any, d: string) => {
-    if (t.freq === 'diaria' || t.freq === 'urgente' || occurs(t, d)) return null
+    if (t.freq === 'diaria' || t.freq === 'urgente' || t.freq === 'hoje' || occurs(t, d)) return null
     for (let i = 1; i <= 31; i++) { const o = addDays(d, -i); if (o < born(t)) return null; if (occurs(t, o)) return isDone(t, o) ? null : o }
     return null
   }
@@ -41,10 +42,10 @@ export default function Tarefas() {
     { k: 'anchor_date', label: 'A partir de', type: 'date', required: true, hint: 'Repete a cada 14 dias a partir desta data.' },
     { k: 'month_day', label: 'Dia do mês', type: 'number', required: true, min: 1, max: 31 },
     { k: 'due_date', label: 'Até quando', type: 'date', required: true }],
-    show: (v) => ({ weekday: v.freq === 'semanal', anchor_date: v.freq === 'quinzenal', month_day: v.freq === 'mensal', due_date: v.freq === 'urgente' }),
-    onSave: async (v) => { const row = { name: v.name, freq: v.freq, weekday: v.freq === 'semanal' ? Number(v.weekday) : null, anchor_date: v.freq === 'quinzenal' ? v.anchor_date : (t?.anchor_date || today), month_day: v.freq === 'mensal' ? v.month_day : null, due_date: v.freq === 'urgente' ? v.due_date : null }; return t ? upd('tasks', t.id, row) : !!(await ins('tasks', { ...row, sort: tasks.length + 1 })) },
+    show: (v) => ({ hint_hoje: v.freq === 'hoje', weekday: v.freq === 'semanal', anchor_date: v.freq === 'quinzenal', month_day: v.freq === 'mensal', due_date: v.freq === 'urgente' }),
+    onSave: async (v) => { const row = { name: v.name, freq: v.freq, weekday: v.freq === 'semanal' ? Number(v.weekday) : null, anchor_date: v.freq === 'quinzenal' ? v.anchor_date : v.freq === 'hoje' ? (t?.freq === 'hoje' ? t.anchor_date : (sel >= today ? sel : today)) : (t?.anchor_date || today), month_day: v.freq === 'mensal' ? v.month_day : null, due_date: v.freq === 'urgente' ? v.due_date : null }; return t ? upd('tasks', t.id, row) : !!(await ins('tasks', { ...row, sort: tasks.length + 1 })) },
     onDelete: t ? () => del('tasks', t.id) : undefined })
-  const sub = (t: any) => t.freq === 'semanal' ? `toda ${DOW_LONG[t.weekday ?? 0]}` : t.freq === 'mensal' ? `dia ${t.month_day}` : t.freq === 'quinzenal' ? `desde ${ddmm(t.anchor_date)}` : ''
+  const sub = (t: any) => t.freq === 'hoje' ? `só ${ddmm(t.anchor_date)}` : t.freq === 'semanal' ? `toda ${DOW_LONG[t.weekday ?? 0]}` : t.freq === 'mensal' ? `dia ${t.month_day}` : t.freq === 'quinzenal' ? `desde ${ddmm(t.anchor_date)}` : ''
   const counts = Object.fromEntries(['diaria', 'semanal', 'quinzenal', 'mensal'].map((f) => [f, tasks.filter((t: any) => t.freq === f).length]))
   const nDone = list.filter((x) => isDone(x.t, x.occ)).length
   return <>
@@ -63,7 +64,7 @@ export default function Tarefas() {
           <div style={{ flex: 1 }}><div className="t">{x.t.name}</div><div className="row" style={{ gap: 5, marginTop: 3, flexWrap: 'wrap' }}><span className="tag">{FQ[x.t.freq]}</span>{sub(x.t) && <span className="lbl">{sub(x.t)}</span>}{x.from && <span className="tag warn">{diffDays(x.from, sel) === 1 ? 'veio de ontem' : `veio de ${DOW_LONG[dow(x.from)]}`}</span>}</div></div>
           <More items={editDel(() => taskForm(x.t), async () => { if (confirm(`Apagar "${x.t.name}"?`)) await del('tasks', x.t.id) })} /></div> })}
         <Add label="Adicionar tarefa" onClick={() => taskForm()} /><div style={{ height: 8 }} /></div>
-      <div className="chips" style={{ overflowX: 'auto' }}>{[['todas', `Todas ${tasks.filter((t: any) => t.freq !== 'urgente').length}`], ['diaria', `Diárias ${counts.diaria}`], ['semanal', `Semanais ${counts.semanal}`], ['quinzenal', `15 dias ${counts.quinzenal}`], ['mensal', `Mensais ${counts.mensal}`]].map(([k, l]) => <span key={k} className={'tap ' + (chip === k ? 'on' : '')} onClick={() => setChip(k)}>{l}</span>)}</div>
+      <div className="chips" style={{ overflowX: 'auto' }}>{[['todas', `Todas ${tasks.filter((t: any) => t.freq !== 'urgente').length}`], ['hoje', `Só hoje ${tasks.filter((t: any) => t.freq === 'hoje').length}`], ['diaria', `Diárias ${counts.diaria}`], ['semanal', `Semanais ${counts.semanal}`], ['quinzenal', `15 dias ${counts.quinzenal}`], ['mensal', `Mensais ${counts.mensal}`]].map(([k, l]) => <span key={k} className={'tap ' + (chip === k ? 'on' : '')} onClick={() => setChip(k)}>{l}</span>)}</div>
       <Note icon="repeat" t="Não deu? Vai para o dia seguinte" d="Tarefa não feita passa sozinha para o próximo dia, com a etiqueta “veio de ontem”." />
     </div>
     {form}

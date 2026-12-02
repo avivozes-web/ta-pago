@@ -229,3 +229,8 @@ export function goalBarLabel(v: number, g: number) {
   const p = g ? Math.round((v / g) * 100) : 0
   return `${brl(v, false)} / ${brl(g, false)} · ${p}%`
 }
+
+/** Guardando um valor fixo por mês, sem juros. */
+export function saveProjection(monthly: number, already = 0) {
+  return [3, 6, 12].map((n) => ({ n, total: Math.round(monthly * n * 100) / 100, withAlready: Math.round((monthly * n + already) * 100) / 100 }))
+}

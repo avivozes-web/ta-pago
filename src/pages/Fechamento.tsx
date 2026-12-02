@@ -7,6 +7,7 @@ import { cycleData } from '../lib/calc'
 import { brl } from '../lib/fmt'
 import { cycleName, shiftKey, cycleRange, addDays, dow } from '../lib/cycle'
 import { CatPie } from './Inicio'
+import { Planner } from '../planner'
 
 export default function Fechamento() {
   const { db, key, currentKey, today, naming, startDay, setKey } = useData(); const nav = useNavigate()
@@ -50,6 +51,7 @@ export default function Fechamento() {
         <div className="stat"><div className="lbl">Wishlist</div><div className="v" style={{ fontSize: 14 }}>{wish.length} comprado{wish.length === 1 ? '' : 's'}</div><div className="lbl n">{brl(wish.reduce((a: number, w: any) => a + Number(w.amount), 0), false)}</div></div>
         <div className="stat"><div className="lbl">Hábitos</div><div className="v" style={{ fontSize: 14 }}>{s ? Math.round((n / s) * 100) : 0}% de constância</div><div className="lbl">{bestH ? `melhor: ${bestH.toLowerCase()}` : '—'}</div></div>
       </div>
+      <Planner />
       <Note icon="cal" t={`${cycleName(nk, naming)} (${cycleRng(nk, startDay)}) ${nk <= currentKey ? 'abriu sozinho' : 'abre sozinho'} em ${nr.start.slice(8)}/${nr.start.slice(5, 7)}`} d={`Fixos e lista de compras começam desmarcados. ${name} fica guardado no seletor de ciclos.`} />
     </div>
   </>
